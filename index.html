@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winter">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HIMAN Command Center</title>
+<style>
+  :root {
+    --bg: #081120;
+    --glass: rgba(16, 29, 52, 0.72);
+    --glass-border: rgba(148, 210, 255, 0.18);
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.35);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  [data-theme="cyberpunk"] {
+    --bg: #090514;
+    --glass: rgba(24, 14, 48, 0.78);
+    --glass-border: rgba(217, 70, 239, 0.28);
+    --accent: #e879f9;
+    --accent-glow: rgba(232, 121, 249, 0.35);
+  }
+  [data-theme="obsidian"] {
+    --bg: #000000;
+    --glass: rgba(18, 18, 20, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --accent: #e2e8f0;
+    --accent-glow: rgba(255, 255, 255, 0.15);
+  }
+  [data-theme="sunset"] {
+    --bg: #160e0a;
+    --glass: rgba(38, 23, 16, 0.78);
+    --glass-border: rgba(251, 146, 60, 0.25);
+    --accent: #fb923c;
+    --accent-glow: rgba(251, 146, 60, 0.3);
+  }
+  [data-theme="emerald"] {
+    --bg: #04130d;
+    --glass: rgba(10, 32, 23, 0.78);
+    --glass-border: rgba(52, 211, 153, 0.22);
+    --accent: #34d399;
+    --accent-glow: rgba(52, 211, 153, 0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    transition: background 0.4s ease;
+  }
+  #snow-canvas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .app-shell {
+    position: relative; z-index: 1; display: flex; width: 100%; height: 100%; padding: 14px; gap: 14px;
+  }
+
+  .sidebar {
+    width: 235px; background: var(--glass); backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border); border-radius: 18px;
+    padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 11px; background: var(--accent); color: #050a14;
+    font-weight: 800; display: grid; place-items: center; font-size: 18px;
+    box-shadow: 0 0 18px var(--accent-glow);
+  }
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 10px 12px; border-radius: 11px; text-align: left; cursor: pointer;
+    font-size: 13.5px; font-weight: 500; transition: 0.2s; display: flex; align-items: center; gap: 9px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-btn.active {
+    background: rgba(255,255,255,0.08); border-color: var(--glass-border);
+    color: var(--accent); font-weight: 600;
+  }
+
+  .main { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .topbar {
+    background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 12px 18px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .pill {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border);
+    padding: 5px 11px; border-radius: 99px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill.alert { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+
+  .content { flex: 1; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+  .card {
+    background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 16px;
+  }
+  .card h3 { font-size: 14px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+  .big-val { font-size: 26px; font-weight: 700; color: var(--text); }
+  .bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+
+  .btn {
+    background: var(--accent); color: #050a14; border: none; padding: 8px 14px;
+    border-radius: 10px; font-weight: 600; font-size: 12.5px; cursor: pointer; transition: 0.2s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn-ghost {
+    background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--glass-border);
+    padding: 6px 11px; border-radius: 9px; font-size: 12px; cursor: pointer;
+  }
+  .btn-danger { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); padding: 4px 9px; border-radius: 7px; cursor: pointer; font-size: 11px; }
+
+  input, select, textarea {
+    background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); color: var(--text);
+    padding: 8px 11px; border-radius: 9px; font-size: 13px; outline: none; width: 100%;
+  }
+
+  .list-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.03);
+    margin-bottom: 6px; font-size: 12.5px; gap: 8px;
+  }
+  .tag { font-size: 10.5px; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.1); color: var(--accent); }
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; gap: 12px; }
+
+  body.compact-mode .sidebar, body.compact-mode .content, body.compact-mode .hide-compact { display: none !important; }
+  body.compact-mode .app-shell { padding: 8px; }
+  body.compact-mode .topbar { width: 100%; height: 100%; flex-direction: column; justify-content: center; align-items: flex-start; }
+  body.compact-mode .compact-hud { display: flex !important; width: 100%; flex-direction: column; gap: 8px; }
+  .compact-hud { display: none; }
+
+  @media (max-width: 780px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; }
+    .brand, .sidebar-footer { display: none; }
+    .nav-list { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow-canvas"></canvas>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-badge">H</div>
+        <div>
+          <div style="font-weight:700; font-size:14.5px;">HIMAN OS</div>
+          <div id="device-badge" style="font-size:11px; color:var(--accent);">Detecting PC...</div>
+        </div>
+      </div>
+      <div class="nav-list">
+        <button class="nav-btn active" onclick="switchPage('overview', this)">⚡ Overview & Vitals</button>
+        <button class="nav-btn" onclick="switchPage('pathway', this)">🧭 Activity & Pathway</button>
+        <button class="nav-btn" onclick="switchPage('processes', this)">🖥️ Apps & Storage</button>
+        <button class="nav-btn" onclick="switchPage('tasks', this)">✅ Pro Tasks</button>
+        <button class="nav-btn" onclick="switchPage('notes', this)">📝 Pro Notes</button>
+        <button class="nav-btn" onclick="switchPage('tools', this)">🔐 Security & Focus</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:8px;">
+      <select id="theme-select" onchange="changeTheme(this.value)">
+        <option value="winter">❄️ Winter Frost (Snow)</option>
+        <option value="cyberpunk">🌌 Cyberpunk Neon</option>
+        <option value="obsidian">🌑 Obsidian OLED</option>
+        <option value="sunset">🌅 Sunset Amber</option>
+        <option value="emerald">🌿 Emerald Matrix</option>
+      </select>
+      <button class="btn-ghost" id="startup-btn" onclick="toggleStartup()">🚀 Auto-Start: Checking...</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div style="font-weight:700; font-size:16px;">Welcome back, HIMAN 👋</div>
+        <div id="spec-summary" class="hide-compact" style="font-size:11.5px; color:var(--muted);">Scanning hardware specs...</div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="heat-pill" class="pill" style="display:none;">🔥 OVERHEATING ALERT!</span>
+        <span class="pill">⏱️ Uptime: <strong id="uptime-val">00h 00m 00s</strong></span>
+        <span class="pill" id="clock-pill">00:00:00 PM</span>
+        <button class="btn-ghost" onclick="toggleCompact(true)" title="Shrink to Mini Gaming HUD">🗕 Mini HUD</button>
+      </div>
+
+      <div class="compact-hud">
+        <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+          <strong style="color:var(--accent);">HIMAN Mini HUD</strong>
+          <button class="btn" onclick="toggleCompact(false)">🗖 Expand</button>
+        </div>
+        <div style="display:flex; gap:10px; font-size:13px;">
+          <span class="pill">CPU: <strong id="hud-cpu">0%</strong></span>
+          <span class="pill">GPU: <strong id="hud-gpu">--°C</strong></span>
+          <span class="pill">RAM: <strong id="hud-ram">0%</strong></span>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);" id="hud-active">Active: --</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section id="page-overview" class="page active">
+        <div class="grid-3">
+          <div class="card">
+            <h3>CPU LOAD</h3>
+            <div class="big-val" id="cpu-val">0%</div>
+            <div class="bar-bg"><div class="bar-fill" id="cpu-bar" style="width:0%"></div></div>
+          </div>
+          <div class="card">
+            <h3>GPU TEMP & LOAD</h3>
+            <div class="big-val" id="gpu-val">-- °C</div>
+            <div class="bar-bg"><div class="bar-fill" id="gpu-bar" style="width:0%"></div></div>
+          </div>
+          <div class="card">
+            <h3>MEMORY (RAM)</h3>
+            <div class="big-val" id="ram-val">0 / 0 GB</div>
+            <div class="bar-bg"><div class="bar-fill" id="ram-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>🎯 LIVE FOCUS & CHROME TAB</h3>
+            <div class="list-item"><span>Current App:</span><strong id="live-app" style="color:var(--accent);">--</strong></div>
+            <div class="list-item"><span>Window / Tab:</span><span id="live-title" style="max-width:65%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span></div>
+            <div class="list-item" id="battery-row" style="display:none;"><span>Laptop Battery:</span><strong id="bat-val">--</strong></div>
+          </div>
+          <div class="card">
+            <h3>💾 AUTO-DETECTED STORAGE DRIVES</h3>
+            <div id="drives-list">Loading drives...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📊 TODAY'S TOP USED APPLICATIONS (DURATION)</h3>
+          <div id="top-apps-list">Tracking app durations...</div>
+        </div>
+      </section>
+
+      <section id="page-pathway" class="page">
+        <div class="card">
+          <h3>🧭 DAILY ACTIVITY & CHROME PATHWAY (TIMELINE)</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Shows every app and Chrome tab you opened since PC startup.</p>
+          <div id="pathway-list"></div>
+        </div>
+      </section>
+
+      <section id="page-processes" class="page">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="margin:0;">🧹 SYSTEM MAINTENANCE</h3>
+            <p style="font-size:12px; color:var(--muted);">Clear Windows temporary junk files safely.</p>
+          </div>
+          <button class="btn" onclick="cleanTemp()">Clean Temp Files</button>
+        </div>
+        <div class="card">
+          <h3>⚙️ RUNNING BACKGROUND APPS (HIGH MEMORY)</h3>
+          <div id="proc-list"></div>
+        </div>
+      </section>
+
+      <section id="page-tasks" class="page">
+        <div class="card">
+          <h3>✅ ADVANCED TASK MANAGER</h3>
+          <div style="display:grid; grid-template-columns: 2fr 1fr 1fr auto; gap:8px; margin-bottom:12px;">
+            <input id="task-input" placeholder="Enter new task..." />
+            <select id="task-cat">
+              <option value="Coding">💻 Coding</option>
+              <option value="Diploma">🎓 Diploma/Study</option>
+              <option value="Editing">🎬 Media/Editing</option>
+              <option value="Personal">⚡ Personal</option>
+            </select>
+            <select id="task-prio">
+              <option value="High">🔴 High</option>
+              <option value="Medium">🟡 Medium</option>
+              <option value="Low">🟢 Low</option>
+            </select>
+            <button class="btn" onclick="addTask()">Add</button>
+          </div>
+          <div id="tasks-container"></div>
+        </div>
+      </section>
+
+      <section id="page-notes" class="page">
+        <div class="card">
+          <h3>📝 PRO WORKSPACE NOTES & SNIPPETS</h3>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input id="note-title" placeholder="Note title..." />
+            <input id="note-tag" placeholder="Tag (e.g. Git, Commands)" style="max-width:180px;" />
+          </div>
+          <textarea id="note-body" rows="3" placeholder="Write notes or code snippets..."></textarea>
+          <button class="btn" style="margin-top:8px;" onclick="addNote()">Save Note</button>
+        </div>
+        <div id="notes-container" class="grid-2"></div>
+      </section>
+
+      <section id="page-tools" class="page">
+        <div class="grid-2">
+          <div class="card">
+            <h3>🔐 PRO PASSWORD GENERATOR</h3>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input id="pw-out" readonly value="Click Generate" />
+              <button class="btn" onclick="copyPw()">Copy</button>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; font-size:12px;">
+              <label>Length: <span id="pw-len-lbl">16</span></label>
+              <input type="range" id="pw-len" min="8" max="40" value="16" oninput="document.getElementById('pw-len-lbl').innerText=this.value" />
+            </div>
+            <button class="btn" onclick="genPassword()">Generate Strong Password</button>
+          </div>
+
+          <div class="card">
+            <h3>⏳ FOCUS TIMER + OFFLINE RAIN AMBIENCE</h3>
+            <div class="big-val" id="timer-display" style="margin:6px 0;">25:00</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn" onclick="startTimer(25)">25m Focus</button>
+              <button class="btn-ghost" onclick="startTimer(50)">50m Deep Work</button>
+              <button class="btn-ghost" onclick="stopTimer()">Pause</button>
+              <button class="btn-ghost" id="rain-btn" onclick="toggleRain()">🌧️ Rain Sound: OFF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🔄 TECH & UNIT CONVERTER</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+            <input type="number" id="conv-val" value="1" oninput="runConvert()" />
+            <select id="conv-type" onchange="runConvert()">
+              <option value="gb_mb">GB → MB</option>
+              <option value="mbps_mbs">Mbps (Internet) → MB/s</option>
+              <option value="c_f">Celsius (°C) → Fahrenheit (°F)</option>
+              <option value="hr_sec">Hours → Seconds</option>
+            </select>
+            <input id="conv-res" readonly />
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('clock-pill').innerText = now.toLocaleTimeString() + ' • ' + now.toLocaleDateString();
+  }, 1000);
+
+  function switchPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function changeTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('himan_theme', t);
+  }
+  const savedTheme = localStorage.getItem('himan_theme') || 'winter';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('theme-select').value = savedTheme;
+
+  function formatDuration(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
+  }
+
+  async function refreshStats() {
+    if (!window.pywebview || !window.pywebview.api) return;
+    try {
+      const data = await window.pywebview.api.get_live_stats();
+      document.getElementById('device-badge').innerText = `${data.specs.device_type} • ${data.specs.hostname}`;
+      document.getElementById('spec-summary').innerText = `${data.specs.cpu} | ${data.specs.gpu} | ${data.specs.ram_total} RAM`;
+      document.getElementById('uptime-val').innerText = data.uptime;
+
+      document.getElementById('cpu-val').innerText = data.cpu_percent + '%';
+      document.getElementById('cpu-bar').style.width = data.cpu_percent + '%';
+      document.getElementById('hud-cpu').innerText = data.cpu_percent + '%';
+
+      const gTemp = data.gpu_temp !== null ? `${data.gpu_temp}°C (${data.gpu_load}%)` : 'Integrated / N/A';
+      document.getElementById('gpu-val').innerText = gTemp;
+      document.getElementById('gpu-bar').style.width = (data.gpu_load || 15) + '%';
+      document.getElementById('hud-gpu').innerText = data.gpu_temp !== null ? data.gpu_temp + '°C' : 'N/A';
+
+      document.getElementById('ram-val').innerText = `${data.ram_used} / ${data.ram_total} GB (${data.ram_percent}%)`;
+      document.getElementById('ram-bar').style.width = data.ram_percent + '%';
+      document.getElementById('hud-ram').innerText = data.ram_percent + '%';
+
+      document.getElementById('heat-pill').style.display = data.overheating ? 'inline-flex' : 'none';
+      document.getElementById('live-app').innerText = data.active_app;
+      document.getElementById('live-title').innerText = data.chrome_tab ? `Chrome: ${data.chrome_tab}` : data.active_title;
+      document.getElementById('hud-active').innerText = `Active: ${data.active_app}`;
+
+      if (data.battery) {
+        document.getElementById('battery-row').style.display = 'flex';
+        document.getElementById('bat-val').innerText = `${data.battery.percent}% ${data.battery.plugged ? '(Charging)' : ''}`;
+      }
+
+      document.getElementById('startup-btn').innerText = data.startup_enabled ? '🚀 Auto-Start: ON' : '🚀 Auto-Start: OFF';
+
+      document.getElementById('drives-list').innerHTML = data.drives.map(d => `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <strong>Drive ${d.mount}</strong><span>${d.free_gb} GB free of ${d.total_gb} GB (${d.percent}%)</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${d.percent}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('top-apps-list').innerHTML = data.app_usage.map(u => `
+        <div class="list-item"><strong>${u.app}</strong><span class="tag">${formatDuration(u.seconds)}</span></div>
+      `).join('') || '<div style="font-size:12px; color:var(--muted);">No app activity recorded yet.</div>';
+
+      document.getElementById('pathway-list').innerHTML = data.pathway.map(p => `
+        <div class="list-item">
+          <div><span class="tag">${p.time}</span> <strong>${p.app}</strong> — <span style="color:var(--muted);">${p.title}</span></div>
+        </div>
+      `).join('');
+
+      document.getElementById('proc-list').innerHTML = data.processes.map(pr => `
+        <div class="list-item">
+          <span>${pr.name} <small style="color:var(--muted);">(PID: ${pr.pid})</small></span>
+          <div><span class="tag">${pr.mem_mb} MB</span> <button class="btn-danger" onclick="killProc(${pr.pid})">End</button></div>
+        </div>
+      `).join('');
+    } catch (e) {}
+  }
+  setInterval(refreshStats, 1500);
+
+  async function killProc(pid) {
+    await window.pywebview.api.kill_process(pid);
+    refreshStats();
+  }
+  async function cleanTemp() {
+    const res = await window.pywebview.api.clean_temp_files();
+    alert(`Cleaned ${res.deleted} temporary junk files!`);
+  }
+  async function toggleStartup() {
+    await window.pywebview.api.toggle_startup();
+    refreshStats();
+  }
+  async function toggleCompact(state) {
+    if (state) document.body.classList.add('compact-mode');
+    else document.body.classList.remove('compact-mode');
+    if (window.pywebview && window.pywebview.api) {
+      await window.pywebview.api.toggle_compact_mode(state);
+    }
+  }
+
+  let tasks = JSON.parse(localStorage.getItem('himan_pro_tasks') || '[]');
+  function renderTasks() {
+    document.getElementById('tasks-container').innerHTML = tasks.map((t, i) => `
+      <div class="list-item">
+        <div><input type="checkbox" style="width:auto; margin-right:8px;" ${t.done ? 'checked' : ''} onchange="toggleTask(${i})">
+        <span style="${t.done ? 'text-decoration:line-through; opacity:0.5;' : ''}">${t.text}</span>
+        <span class="tag">${t.cat}</span> <span class="tag">${t.prio}</span></div>
+        <button class="btn-danger" onclick="delTask(${i})">✕</button>
+      </div>
+    `).join('');
+  }
+  function addTask() {
+    const inp = document.getElementById('task-input');
+    if (!inp.value.trim()) return;
+    tasks.unshift({ text: inp.value, cat: document.getElementById('task-cat').value, prio: document.getElementById('task-prio').value, done: false });
+    inp.value = '';
+    localStorage.setItem('himan_pro_tasks', JSON.stringify(tasks));
+    renderTasks();
+  }
+  function toggleTask(i) { tasks[i].done = !tasks[i].done; localStorage.setItem('himan_pro_tasks', JSON.stringify(tasks)); renderTasks(); }
+  function delTask(i) { tasks.splice(i, 1); localStorage.setItem('himan_pro_tasks', JSON.stringify(tasks)); renderTasks(); }
+  renderTasks();
+
+  let notes = JSON.parse(localStorage.getItem('himan_pro_notes') || '[]');
+  function renderNotes() {
+    document.getElementById('notes-container').innerHTML = notes.map((n, i) => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <strong>${n.title}</strong><span class="tag">${n.tag || 'Note'}</span>
+        </div>
+        <pre style="white-space:pre-wrap; font-size:12px; color:var(--muted); margin-bottom:8px;">${n.body}</pre>
+        <button class="btn-danger" onclick="delNote(${i})">Delete</button>
+      </div>
+    `).join('');
+  }
+  function addNote() {
+    const t = document.getElementById('note-title').value || 'Untitled';
+    const b = document.getElementById('note-body').value;
+    if (!b.trim()) return;
+    notes.unshift({ title: t, tag: document.getElementById('note-tag').value, body: b });
+    document.getElementById('note-title').value = '';
+    document.getElementById('note-body').value = '';
+    localStorage.setItem('himan_pro_notes', JSON.stringify(notes));
+    renderNotes();
+  }
+  function delNote(i) { notes.splice(i, 1); localStorage.setItem('himan_pro_notes', JSON.stringify(notes)); renderNotes(); }
+  renderNotes();
+
+  function genPassword() {
+    const len = parseInt(document.getElementById('pw-len').value);
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=";
+    let out = "";
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('pw-out').value = out;
+  }
+  function copyPw() {
+    navigator.clipboard.writeText(document.getElementById('pw-out').value);
+    alert("Password copied!");
+  }
+
+  let timerSec = 1500, timerInt = null;
+  function startTimer(mins) {
+    clearInterval(timerInt);
+    timerSec = mins * 60;
+    timerInt = setInterval(() => {
+      if (timerSec <= 0) { clearInterval(timerInt); alert("Focus Session Complete!"); return; }
+      timerSec--;
+      const m = Math.floor(timerSec / 60), s = timerSec % 60;
+      document.getElementById('timer-display').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }, 1000);
+  }
+  function stopTimer() { clearInterval(timerInt); }
+
+  let audioCtx = null, rainNode = null;
+  function toggleRain() {
+    const btn = document.getElementById('rain-btn');
+    if (rainNode) {
+      rainNode.disconnect(); rainNode = null; btn.innerText = '🌧️ Rain Sound: OFF'; return;
+    }
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = 2 * audioCtx.sampleRate;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+    const whiteNoise = audioCtx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 400;
+    whiteNoise.connect(filter); filter.connect(audioCtx.destination);
+    whiteNoise.start(0);
+    rainNode = filter;
+    btn.innerText = '🌧️ Rain Sound: ON';
+  }
+
+  function runConvert() {
+    const v = parseFloat(document.getElementById('conv-val').value) || 0;
+    const t = document.getElementById('conv-type').value;
+    let r = 0;
+    if (t === 'gb_mb') r = (v * 1024).toFixed(2) + ' MB';
+    if (t === 'mbps_mbs') r = (v / 8).toFixed(2) + ' MB/s';
+    if (t === 'c_f') r = ((v * 9/5) + 32).toFixed(1) + ' °F';
+    if (t === 'hr_sec') r = (v * 3600) + ' sec';
+    document.getElementById('conv-res').value = r;
+  }
+  runConvert();
+
+  const canvas = document.getElementById('snow-canvas');
+  const ctx = canvas.getContext('2d');
+  let flakes = [];
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  for (let i = 0; i < 65; i++) {
+    flakes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2.5 + 1, s: Math.random() * 1 + 0.4 });
+  }
+  function drawSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (document.documentElement.getAttribute('data-theme') === 'winter' && !document.body.classList.contains('compact-mode')) {
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+      ctx.beginPath();
+      flakes.forEach(f => {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.s;
+        if (f.y > canvas.height) { f.y = 0; f.x = Math.random() * canvas.width; }
+      });
+      ctx.fill();
+    }
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+</script>
+</body>
+</html>
