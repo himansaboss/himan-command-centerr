@@ -1,0 +1,40 @@
+name: Build HIMAN Command Center
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Prepare UI folder
+        run: |
+          if (Test-Path "index.html") {
+            New-Item -ItemType Directory -Force -Path "ui"
+            Move-Item -Force "index.html" "ui/index.html"
+          }
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build EXE with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "HIMAN-Command-Center" --add-data "ui;ui" main.py
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIMAN-Command-Center-EXE
+          path: dist/HIMAN-Command-Center.exe
